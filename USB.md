@@ -1,0 +1,367 @@
+# USB
+
+## USB Basics
+
+- Endpoint: bucket/pipe to *either* send *or* receive data
+  - Control Endpoints: for configuration
+  - Interrupt Endpoints
+  - Bulk Endpoints
+  - Iscochronous Endpoints
+  - Endpoint 0: special
+- Interface: can bundle a number of endpoints
+- Descriptors
+  - Device Descriptor: describes the entire device
+    - Device Class
+    - Device Sub Class
+    - Device Protocol
+    - Device Identification by Vendor ID (VID) and Product ID (PID)
+    - Device Serial Number
+  - Configuration Descriptor(s): describe(s) specific configuration(s) of the device
+  - String Descriptors for device name, manufacturer, etc.
+- USB Classes
+  - Defines how certain devices interact
+  - Provide standard interfaces
+- USB Speed: Low, Full, High Speed
+
+***TBC***
+
+
+
+## Mass boot mode
+
+Boot the pen in mass boot mode. Use `sudo lsusb -s <bus>:<port> -v` to show detailed information.
+
+Number of interfaces: 1
+
+Interface Descriptor:
+
+- Interface Class: Mass Storage (0x8)
+- Interface Sub Class:
+  - in general standing for the industry standard command set transported by the interface
+  - here: SCSI transparent command set (0x6)
+- Interface Protocol: 80 (Bulk Only)
+
+Number of endpoints (in that single interface): 3
+
+- Endpoint 1 (address 0x01): OUT, Bulk Transfer (max. 64 bytes)
+- Endpoint 2 (address 0x82): IN, Bulk Transfer (max. 64 bytes)
+- Endpoint 3 (address 0x83): IN, Interrupt Transfer (max. 64 bytes)
+
+
+
+Excerpt from `dmesg`:
+
+```
+[ 4078.490490] usb 1-1.2: new full-speed USB device number 5 using ehci-pci
+[ 4078.587119] usb 1-1.2: config 1 interface 0 altsetting 0 endpoint 0x83 has an invalid bInterval 0, changing to 10
+[ 4078.587130] usb 1-1.2: New USB device found, idVendor=04d6, idProduct=038d
+[ 4078.587135] usb 1-1.2: New USB device strings: Mfr=0, Product=0, SerialNumber=0
+[ 4078.589084] usb-storage 1-1.2:1.0: USB Mass Storage device detected
+[ 4078.589373] scsi host7: usb-storage 1-1.2:1.0
+(...)
+[ 4079.588585] scsi 7:0:0:0: Direct-Access   ANYKA    STORAGE BOOT     6168 PQ: 0 ANSI: 0
+[ 4079.589860] scsi 7:0:0:1: Direct-Access   ANYKA    STORAGE BOOT     6168 PQ: 0 ANSI: 0
+[ 4079.591497] sd 7:0:0:0: Attached scsi generic sg2 type 0
+[ 4079.592309] sd 7:0:0:1: Attached scsi generic sg3 type 0
+[ 4079.598916] sd 7:0:0:0: [sdc] Attached SCSI removable disk
+[ 4079.600515] sd 7:0:0:1: [sdd] Attached SCSI removable disk
+(...)
+```
+
+
+
+### SCSI
+
+We need to dig deeper into the SCSI:
+
+SCSI protocol:
+
+- is a big-endian peer-to-peer packet based protocol
+- SCSI commands are 6, 10, 12, or 16 bytes long, often followed by an associated data payload
+- SCSI commands can be transported over just about any kind of bus, and are the default protocol for storage devices attached to USB (and others)
+
+
+
+#### Linux SCSI subsystem
+
+consists of three layers: upper, mid and low layer
+
+***TBC***
+
+
+
+#### `lssci` command
+
+List information about SCSI devices in Linux:
+
+```
+$ lsscsi -g
+(...)
+[7:0:0:0]    disk    ANYKA    STORAGE BOOT     6168  /dev/sdc   /dev/sg2 
+[7:0:0:1]    disk    ANYKA    STORAGE BOOT     6168  /dev/sdd   /dev/sg3 
+```
+
+- The argument `-g` stands for "generic", see description of 7th column.
+- 1st column: represents SCSI host, channel, target number an LUN tuple. It is placed in brackets and each element is colon separated.
+- 2nd column: SCSI peripheral type ("disk")
+- 3rd column: vendor name ("ANYKA")
+- 4th column: model name ("STORAGE BOOT")
+- 5th column: revision string ("6168")
+- 6th column: primary device node name ("/dev/sd[c|d]"), 
+  associated with the upper level SCSI driver ("sd" for disks)
+- 7th column: SCSI generic device node name ("/dev/sg[2|3]")
+
+
+
+More verbose output, and also in "classic mode":
+
+```
+$ lsscsi -c -g -s -v -L
+(...)
+Host: scsi7 Channel: 00 Target: 00 Lun: 00
+  Vendor: ANYKA    Model: STORAGE BOOT     Rev: 6168
+  Type:   Direct-Access                    ANSI SCSI revision: ffffffff
+  /dev/sg2
+  device_blocked=0
+  iocounterbits=32
+  iodone_cnt=0x3c5
+  ioerr_cnt=0x3c4
+  iorequest_cnt=0x3c5
+  queue_depth=1
+  queue_type=none
+  scsi_level=0
+  state=running
+  timeout=30
+  type=0
+  dir: /sys/bus/scsi/devices/7:0:0:0
+Host: scsi7 Channel: 00 Target: 00 Lun: 01
+  Vendor: ANYKA    Model: STORAGE BOOT     Rev: 6168
+  Type:   Direct-Access                    ANSI SCSI revision: ffffffff
+  /dev/sg3
+  device_blocked=0
+  iocounterbits=32
+  iodone_cnt=0x3c5
+  ioerr_cnt=0x3c4
+  iorequest_cnt=0x3c5
+  queue_depth=1
+  queue_type=none
+  scsi_level=0
+  state=running
+  timeout=30
+  type=0
+  dir: /sys/bus/scsi/devices/7:0:0:1
+```
+
+Note: we can also see the devices calling `cat /proc/scsi/scsi` (but that doesn't provide more info, so it's omitted here).
+
+
+
+What else can we do?
+
+```
+$ sudo lshw -C disk
+  *-disk:0                
+       description: SCSI Disk
+       product: STORAGE BOOT
+       vendor: ANYKA
+       physical id: 0.0.0
+       bus info: scsi@7:0.0.0
+       logical name: /dev/sdc
+       version: 6168
+       capabilities: removable
+       configuration: logicalsectorsize=512 sectorsize=512
+     *-medium
+          physical id: 0
+          logical name: /dev/sdc
+  *-disk:1
+       description: SCSI Disk
+       product: STORAGE BOOT
+       vendor: ANYKA
+       physical id: 0.0.1
+       bus info: scsi@7:0.0.1
+       logical name: /dev/sdd
+       version: 6168
+       capabilities: removable
+       configuration: logicalsectorsize=512 sectorsize=512
+     *-medium
+          physical id: 0
+          logical name: /dev/sdd
+```
+
+
+
+Let's try to read from the device, or find partitions, et cetera:
+
+```
+$ sudo fdisk -l /dev/sdc
+fdisk: cannot open /dev/sdc: No medium found
+```
+
+
+
+Let's read:
+
+```
+$ sudo sg_read if=/dev/sg2 bs=512 count=1
+sg_read: device not ready
+Some error occurred,  remaining block count=1
+0+0 records in
+```
+
+
+
+Another attempt:
+
+```
+$ sudo cat /dev/sdc
+cat: /dev/sdc: No medium found
+```
+
+
+
+And...
+
+```
+$ sudo dd if=/dev/sdc of=dump.dat bs=512 count=1
+dd: failed to open '/dev/sdc': No medium found
+```
+
+
+
+What about...
+
+```
+$ sudo smartctl -d scsi --all /dev/sg2
+smartctl (...)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF INFORMATION SECTION ===
+Vendor:               ANYKA
+Product:              STORAGE BOOT
+Revision:             6168
+Device type:          disk
+Local Time is:        Mon Dec 30 20:22:27 2019 CET
+NO MEDIUM present on device
+A mandatory SMART command failed: exiting. To continue, add one or more '-T permissive' options.
+```
+
+
+
+Let's switch back to the low level/ generic driver:
+
+SCSI disk driver vs. SCSI generic driver: The SCSI disk driver (sd), once device initialization is complete, only sends SCSI *READ* and *WRITE* commands.
+
+
+
+Using the sg driver utilities:
+
+```
+$ sudo sginfo /dev/sg2
+
+INQUIRY response (cmd: 0x12)
+----------------------------
+
+Device Type                        0
+Vendor:                    ANYKA
+Product:                   STORAGE BOOT
+Revision level:            6168
+```
+
+
+
+Try to read again:
+
+```
+$ sudo sgm_dd if=/dev/sg2 bs=512 count=1
+sg_read failed, skip=0
+Some error occurred,  remaining block count=1
+0+0 records in
+0+0 records out
+```
+
+
+
+The fundamental SCSI command whose support is mandatory for all SCSI devices is *INQUIRY*. Short version with response printed as hex:
+
+```
+$ sudo sg_inq /dev/sg2 -H
+ 00     00 80 00 00 29 00 00 00  41 4e 59 4b 41 20 20 20    ....)...ANYKA   
+ 10     53 54 4f 52 41 47 45 20  42 4f 4f 54 20 20 20 20    STORAGE BOOT    
+ 20     36 31 36 38                                         6168
+```
+
+
+
+Let's go more verbose:
+
+```
+$ sudo sg_inq /dev/sg2 -vvvv
+found bsg_major=249
+open /dev/sg2 with flags=0x800
+    inquiry cdb: 12 00 00 00 24 00 
+      duration=0 ms
+    inquiry cdb: 12 00 00 00 2e 00 
+      duration=4 ms
+    inquiry: pass-through requested 46 bytes (data-in) but got 36 bytes
+    inquiry cdb: 12 01 80 00 fc 00 
+      duration=0 ms
+    inquiry: pass-through requested 252 bytes (data-in) but got 36 bytes
+fetch_unit_serial_num: bad sn VPD page
+standard INQUIRY:
+  PQual=0  Device_type=0  RMB=1  LU_CONG=0  version=0x00  [no conformance claimed]
+  [AERC=0]  [TrmTsk=0]  NormACA=0  HiSUP=0  Resp_data_format=0
+  SCCS=0  ACC=0  TPGS=0  3PC=0  Protect=0  [BQue=0]
+  EncServ=0  MultiP=0  [MChngr=0]  [ACKREQQ=0]  Addr16=0
+  [RelAdr=0]  WBus16=0  Sync=0  [Linked=0]  [TranDis=0]  CmdQue=0
+    length=46 (0x2e), but only fetched 36 bytes   Peripheral device type: disk
+ Vendor identification: ANYKA   
+ Product identification: STORAGE BOOT    
+ Product revision level: 6168
+```
+
+Let's have a look at the (already verbose) output:
+
+In the very beginning "cdb" is mentioned. CDB is the SCSI *Command Descriptor Block*.
+
+The first byte of the CDB contains an operation code. The operation code consists of a group code (the 3 most significant bits) and of a command code (the remaining 5 least significant bits).
+
+0x12 = 0b0001'0010:
+
+The group code determines the length of the CDB, where 0b000 means "(fixed length) 6 byte commands". 
+
+The operation code 0x12 stands for the INQUIRY command. The fourth and the fifth bytes determine the allocation length.
+
+The length can be handed over to the command line tool with the `--len` argument, e.g.:
+
+```
+$ sudo sg_inq /dev/sg2 --len=38 -vvvvv
+found bsg_major=249
+open /dev/sg2 with flags=0x800
+    inquiry cdb: 12 00 00 00 26 00 
+      duration=4 ms
+    inquiry: pass-through requested 38 bytes (data-in) but got 36 bytes
+standard INQUIRY:
+  PQual=0  Device_type=0  RMB=1  LU_CONG=0  version=0x00  [no conformance claimed]
+  [AERC=0]  [TrmTsk=0]  NormACA=0  HiSUP=0  Resp_data_format=0
+  SCCS=0  ACC=0  TPGS=0  3PC=0  Protect=0  [BQue=0]
+  EncServ=0  MultiP=0  [MChngr=0]  [ACKREQQ=0]  Addr16=0
+  [RelAdr=0]  WBus16=0  Sync=0  [Linked=0]  [TranDis=0]  CmdQue=0
+    length=46 (0x2e), but only fetched 36 bytes   Peripheral device type: disk
+ Vendor identification: ANYKA   
+ Product identification: STORAGE BOOT    
+ Product revision level: 6168
+```
+
+So it seems, that we do not get more than 36 bytes out of the device. Is this okay?
+
+***TBC***
+
+
+
+## Ressources
+
+- https://www.kernel.org/doc/html/v4.13/driver-api/scsi.html
+- http://sg.danny.cz/scsi/lsscsi.html
+- https://www.technovelty.org/linux/what-actually-happens-when-you-plug-in-a-usb-device.html
+- http://sg.danny.cz/sg/p/sg_v3_ho.html
+- SEAGATE SCSI Commands Reference Manual, Rev. J
