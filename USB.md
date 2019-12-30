@@ -352,7 +352,9 @@ standard INQUIRY:
  Product revision level: 6168
 ```
 
-So it seems, that we do not get more than 36 bytes out of the device. Is this okay?
+So it seems, that we do not get more than 36 bytes out of the device. The SCSI Commands Reference Manual says "(...) standard INQUIRY data (see table 59) shall contain at least 36 bytes", so this seems to be okay.
+
+Next would be to find out, why no read operations can be performed.
 
 ***TBC***
 
