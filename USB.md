@@ -29,7 +29,23 @@
 
 ## Mass boot mode
 
-Boot the pen in mass boot mode. Use `sudo lsusb -s <bus>:<port> -v` to show detailed information.
+Boot the pen in mass boot mode. This can either be done by entering it at startup by setting the right GPIO levels or with **snowbirdopter**:
+
+```
+$ snowbirdopter -c exec -f ./examples/boot_redirect/out.bin -a 08010000
+(...)
+[INFO] Read from serial: b'Boot mode register: 02000001. Boot will be redirected. Which bode mode to use?
+       m/M=massboot, u/U=usbboot, s/S=SPI flash boot, n/N=NAND flash boot (default).\n'
+[INFO] Executing binfile succeeded.
+$ snowbirdopter -c txbrxl -b m -a 0
+[DEBUG] Serial port device name: '/dev/ttyUSB0'
+[INFO] Tx: b'm'
+[INFO] Read from serial: b'Trying to boot via massboot.\n'
+[INFO] Transceiving byte succeeded.
+```
+
+Now plug the tiptoi pen's USB port in.
+Use `sudo lsusb -s <bus>:<port> -v` to show detailed information.
 
 Number of interfaces: 1
 
