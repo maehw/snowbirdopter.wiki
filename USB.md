@@ -370,7 +370,40 @@ standard INQUIRY:
 
 So it seems, that we do not get more than 36 bytes out of the device. The SCSI Commands Reference Manual says "(...) standard INQUIRY data (see table 59) shall contain at least 36 bytes", so this seems to be okay.
 
-Next would be to find out, why no read operations can be performed.
+After the pen has started in the mass boot mode, the following data is received via the serial interface:
+
+```
+00000000 52 30 72 47 30 52 30 72   41 30 72 47 30 30 72 43  R0rG0R0rA0rG00rC
+00000010 30 72 43 30 30 30 30 30   72 38 30 30 72 6D 30 31  0rC00000r800rm01
+00000020 31 31 31 31 31 31 31 31   31 31 31 31 31 31 31 31  1111111111111111
+00000030 31 31 31 31 31 31 31 31   31 31 31 31 31 31 31 31  1111111111111111
+(...)
+```
+
+Where `0x31` is continuously read in packs of 4 bytes about every 2 seconds. And also as single byte when sending an *INQUIRY* command via SCSI.
+
+Using raw SCSI operations, the following commands lead to the following results:
+
+| Command                           | Description                                                  | Reaction                                                     |
+| --------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| `0x12`                            | INQUIRY (ch. 3.6.1)                                          | Response is at 0x6310 (length 0x24=36d)                      |
+| `0x03`                            | REQUEST SENSE                                                | Response is at 0x6334 (length is 0x12=18d)                   |
+| `0x1E` / `0x00`                   | non-standard?                                                | **Command fails; unknown functionality**                     |
+| `0x1A` / `0x25` / `0x23` / `0x28` | MODE SENSE (ch. 3.11),<br />READ CAPACITY,<br />0x23 = non-standard(?),<br />READ (10) | **Command fails; unknown functionality**                     |
+| `0xF1`                            | non-standard?                                                | See below                                                    |
+| none of those listed above        | N/A                                                          | Output "UFI = 000000<OpCode>" is written via serial interface |
+
+Handling of `0xF1` proprietary op code:
+
+Parameter byte following the op code:
+
+- `0x3C`: no output via SCSI, outputs "download finish." via serial
+- `0x01`: outputs "ANYKA DESIGNE" via SCSI and "id." via serial
+- `0x1F`: no output via SCSI, outputs "`\nA: <address> V: <value>`" via serial (the last byte of the four parameter bytes sent via SCSI is the least significant byte of the address which is displayed after "`A: `" and the value after "`V: `" probably equals the memory dump at that address), probably write to an address aka some kind of "*setvalue*" command (as the pointer is deferenced in the code!)
+- `0x7F`: needs to be investigated (*unknown when the local variable is set as `0x88` to enable debug output*):
+  *dumps* memory via a loop in multiples of 0x40 = 64d bytes (or 16 32-bit words) from a pre-set address (and with a pre-set length)
+- `0x3F`: needs to be investigated (*unknown when the local variable is set to `0x68` to enable debug output*)
+- `0x9F`: no output via SCSI, outputs "\ngoto addr: 0x<address>" and executes the code at <address>, i.e. some kind of special "go" command
 
 ***TBC***
 
