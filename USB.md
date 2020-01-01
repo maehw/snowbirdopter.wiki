@@ -408,6 +408,44 @@ Parameter byte following the op code:
 ***TBC***
 
 
+## USB boot mode
+
+Boot the pen in USB boot mode. This can either be done by entering it at startup by setting the right GPIO levels or with **snowbirdopter** (or via mass boot mode).
+
+**TBC**
+
+Now plug the tiptoi pen's USB port in.
+Use `sudo lsusb -s <bus>:<port> -v` to show detailed information.
+
+Vendor specific USB class with 1 configuration.
+
+Number of interfaces in that configuration: 1
+
+Interface Descriptor:
+
+- Interface Class: Vendor Specific (255)
+- Interface Sub Class: Vendor Specific (255)
+
+Number of endpoints (in that single interface): 3
+
+- Endpoint 1 (address 0x01): OUT, Bulk Transfer (max. 64 bytes)
+- Endpoint 2 (address 0x82): IN, Bulk Transfer (max. 64 bytes)
+- Endpoint 3 (address 0x83): IN, Interrupt Transfer (max. 64 bytes)
+
+
+
+Excerpt from `dmesg`:
+
+```
+[12535.914727] usb 3-1: new full-speed USB device number 21 using xhci_hcd
+[12536.043836] usb 3-1: config 1 interface 0 altsetting 0 endpoint 0x83 has an invalid bInterval 0, changing to 10
+[12536.043847] usb 3-1: New USB device found, idVendor=04d6, idProduct=0665
+[12536.043852] usb 3-1: New USB device strings: Mfr=0, Product=0, SerialNumber=0
+[12536.044150] usb 3-1: ep 0x83 - rounding interval to 64 microframes, ep desc says 80 microframes
+```
+
+**TBC**
+
 
 ## Ressources
 
