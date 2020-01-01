@@ -399,11 +399,11 @@ Parameter byte following the op code:
 
 - `0x3C`: no output via SCSI, outputs "download finish." via serial
 - `0x01`: outputs "ANYKA DESIGNE" via SCSI and "id." via serial
-- `0x1F`: no output via SCSI, outputs "`\nA: <address> V: <value>`" via serial (the last byte of the four parameter bytes sent via SCSI is the least significant byte of the address which is displayed after "`A: `" and the value after "`V: `" probably equals the memory dump at that address), probably write to an address aka some kind of "*setvalue*" command (as the pointer is deferenced in the code!)
+- `0x1F`: no output via SCSI, outputs "`\nA: <address> V: <value>`" via serial (the last byte of the four parameter bytes sent via SCSI is the least significant byte of the address which is displayed after "`A: `" and the value after "`V: `" probably equals the memory dump at that address), probably write to an address aka some kind of "*setvalue*" command (as the pointer is deferenced in the code!); _FIXME_ (compare dummy bytes to `0x9F`)
 - `0x7F`: needs to be investigated (*unknown when the local variable is set as `0x88` to enable debug output*):
   *dumps* memory via a loop in multiples of 0x40 = 64d bytes (or 16 32-bit words) from a pre-set address (and with a pre-set length)
 - `0x3F`: needs to be investigated (*unknown when the local variable is set to `0x68` to enable debug output*)
-- `0x9F`: no output via SCSI, outputs "`\ngoto addr: 0x<address>`" and executes the code at address, i.e. some kind of special "go" command (it seems only the last byte of the next four parameter bytes is used as the least significant byte of the address)
+- `0x9F`: no output via SCSI, outputs "`\ngoto addr: 0x<address>`" and executes the code at address, i.e. some kind of special "go" command; raw command `F1 9F XX XX XX EF BE AD DE` equals a `goto 0xDEADBEEF` command (the function of the 3 parameter bytes before the address is currently unknown)
 
 ***TBC***
 
