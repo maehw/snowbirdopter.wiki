@@ -403,7 +403,7 @@ Parameter byte following the op code:
 - `0x7F`: needs to be investigated (*unknown when the local variable is set as `0x88` to enable debug output*):
   *dumps* memory via a loop in multiples of 0x40 = 64d bytes (or 16 32-bit words) from a pre-set address (and with a pre-set length)
 - `0x3F`: needs to be investigated (*unknown when the local variable is set to `0x68` to enable debug output*)
-- `0x9F`: no output via SCSI, outputs "\ngoto addr: 0x<address>" and executes the code at <address>, i.e. some kind of special "go" command
+- `0x9F`: no output via SCSI, outputs "`\ngoto addr: 0x<address>`" and executes the code at address, i.e. some kind of special "go" command (it seems only the last byte of the next four parameter bytes is used as the least significant byte of the address)
 
 ***TBC***
 
