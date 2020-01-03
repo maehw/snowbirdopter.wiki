@@ -393,19 +393,18 @@ Using raw SCSI operations, the following commands lead to the following results:
 | `0xF1`                            | non-standard?                                                | See below                                                    |
 | none of those listed above        | N/A                                                          | Output "UFI = 000000<OpCode>" is written via serial interface |
 
-Handling of `0xF1` proprietary op code:
+It seems the specific tiptoi provides specific functions via the `0xF1` proprietary/non-standard op code. The byte following the SCSI op code `0xF1` is a parameter byte defining one of the following operations (see table below).
 
-Parameter byte following the op code:
+(The bytes `0xYY` mark padding bytes that are ignored, but they may be required to get 6 byte SCSI commands. When they are given in square brackets `[`/`]`, they are optional. Multi-byte values must be provided in little endian.)
 
-- `0x3C`: no output via SCSI, outputs "download finish." via serial
-- `0x01`: outputs "ANYKA DESIGNE" via SCSI and "id." via serial
-- `0x1F`: no output via SCSI, outputs "`\nA: <address> V: <value>`" via serial (the last byte of the four parameter bytes sent via SCSI is the least significant byte of the address which is displayed after "`A: `" and the value after "`V: `" probably equals the memory dump at that address), probably write to an address aka some kind of "*setvalue*" command (as the pointer is deferenced in the code!); _FIXME_ (compare dummy bytes to `0x9F`)
-- `0x7F`: needs to be investigated (*unknown when the local variable is set as `0x88` to enable debug output*):
-  *dumps* memory via a loop in multiples of 0x40 = 64d bytes (or 16 32-bit words) from a pre-set address (and with a pre-set length)
-- `0x3F`: needs to be investigated (*unknown when the local variable is set to `0x68` to enable debug output*)
-- `0x9F`: no output via SCSI, outputs "`\ngoto addr: 0x<address>`" and executes the code at address, i.e. some kind of special "go" command; raw command `F1 9F XX XX XX EF BE AD DE` equals a `goto 0xDEADBEEF` command (the function of the 3 parameter bytes before the address is currently unknown)
-
-***TBC***
+| Parameter<br />byte | Following parameter bytes                                    | Actions                                                      |
+| ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| `0x01`              | `0xYY 0xYY 0xYY 0xYY`                                        | **ID**<br />- Output via SCSI: "ANYKA DESIGNE"<br />- Output via serial: "id\n" |
+| `0x1F`              | `0xYY 0xYY 0xYY`  `<32-bit address>`  `<32-bit value>`       | **Set value**<br />- Sets `<value>` at `<address>`<br />- No output via SCSI<br />- Output via serial: "`\nA: <address> V: <value>`" |
+| `0x3C`              | `0xYY 0xYY 0xYY 0xYY`                                        | **Download finish**<br />- Internal command structure is reset<br />- No output via SCSI<br />- Output via serial: "`donwload finish.\n`" (sic!) |
+| `0x3F`              | `0xYY 0xYY 0xYY`  `<32-bit address>`  `<32-bit value>` `[[0x68] 0xYY 0xYY]` | **Download** <br />- The address is the start address for the download memory section (to the pen)<br />- The value represents the download length (in bytes)<br />- If the byte `0x68` is appended, debug output appears via serial (verbosity flag): "`\nA: <address> L: <value>\n1f`"<br />- Download data must be provided via SCSI |
+| `0x7F`              | `0xYY 0xYY 0xYY` `<32-bit address>`  `<32-bit value>` `[0x88/0xYY [0xYY 0xYY]]` | **Upload/Dump**<br />- The `<address>` is the start address for the dump memory section (from the pen)<br />- The `<value>` is the length *or* number of bytes to be dumped (should be multiple of 64 bytes)<br />- If the byte `0x88` is appended, debug output appears via serial (verbosity flag): "`\nupload. A: <address> L: <value>\n`"<br />- Dump is provided via SCSI |
+| `0x9F`              | `0xYY 0xYY 0xYY` `<32-bit address>`                          | **Go**<br />- The program counter (PC) will be loaded with `<address>`, i.e. jump/branch/call |
 
 
 ## USB boot mode
