@@ -106,7 +106,7 @@ consists of three layers: upper, mid and low layer
 
 
 
-#### `lssci` command
+#### `lsscsi` command
 
 List information about SCSI devices in Linux:
 
